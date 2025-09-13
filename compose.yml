@@ -1,0 +1,54 @@
+name: primer-mcp
+
+services:
+  wikijs:
+    image: requarks/wiki:2
+    container_name: wikijs
+    restart: unless-stopped
+    ports:
+      - "3300:3000"   # Web UI at http://localhost:3000
+    environment:
+      DB_TYPE: postgres
+      DB_HOST: db
+      DB_PORT: ${POSTGRES_PORT}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASS: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      # Optional S3 storage (enable in Wiki.js admin UI too)
+      # STORAGE: ${STORAGE_DRIVER:-filesystem}
+      # STORAGE_AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      # STORAGE_AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      # STORAGE_AWS_BUCKET: ${S3_BUCKET:-}
+      # STORAGE_AWS_REGION: ${S3_REGION:-}
+      # STORAGE_AWS_ENDPOINT: ${S3_ENDPOINT:-}
+    depends_on:
+      - db
+      - meilisearch
+    volumes:
+      - ${VAULT_DIR}:/wiki/data/content  # Markdown content (projects/notes)
+
+  db:
+    image: postgres:17
+    container_name: wikijs_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+     - "${POSTGRES_PORT_EXT:-5499}:5432"   # host:container
+    volumes:
+      - ${DATA_DIR}/postgres:/var/lib/postgresql/data
+
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.16
+    container_name: meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_ENV: production
+    ports:
+      - "7700:7700"
+    volumes:
+      - ${DATA_DIR}/meili:/meili_data
